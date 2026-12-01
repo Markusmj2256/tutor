@@ -68,7 +68,8 @@ export function invoiceStat() {
 /* ---------- Kortet på kunden ---------- */
 
 export function invoiceCard(c) {
-  if (!available) return "";
+  // Time for time betales gang til gang, så der laves ingen fakturaer.
+  if (!available || c.billing === "enkelt") return "";
   const credited = creditedIds();
   const mine = invoices.filter((i) => i.forloeb_id === c.id);
   const lacks = missing();

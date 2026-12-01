@@ -139,12 +139,15 @@ Deno.serve(async (req: Request) => {
   }
 
   const { data: links } = await supabase.from("forloeb_parents")
-    .select("id, name, forloeb ( student )").eq("email", email);
+    .select("id, name, forloeb ( student, billing )").eq("email", email);
   if (!links?.length) return json({ ok: true });
   const parentName = firstName(links[0].name);
   // deno-lint-ignore no-explicit-any
   const students = links.map((row: any) => row.forloeb?.student).filter(Boolean) as string[];
   const whose = listNames(students.map(possessive));
+  // Time for time har ingen pakke, så mailen nævner ikke "timer tilbage".
+  // deno-lint-ignore no-explicit-any
+  const onlySingle = links.every((row: any) => row.forloeb?.billing === "enkelt");
 
   // Kontoen oprettes her, så ingen andre kan nå at oprette den med samme mail.
   const created = await supabase.auth.admin.createUser({ email, email_confirm: true });
@@ -171,7 +174,7 @@ Deno.serve(async (req: Request) => {
 
   const subject = invite ? `Følg ${whose} forløb hos Markus` : `Dit login til ${whose} forløb`;
   const intro = invite
-    ? `Jeg har oprettet en side, hvor du kan følge ${escapeHtml(whose)} undervisning: hvor mange timer der er tilbage, og en kort rapport efter hver gang.`
+    ? `Jeg har oprettet en side, hvor du kan følge ${escapeHtml(whose)} undervisning: ${onlySingle ? "hvornår næste gang er" : "hvor mange timer der er tilbage"}, og en kort rapport efter hver gang.`
     : `Her er dit link til at se, hvordan det går med ${escapeHtml(whose)} undervisning.`;
   const html = `
     <div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:16px;line-height:1.6;color:#3c382f;max-width:520px">
